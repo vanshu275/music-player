@@ -1,3 +1,4 @@
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,8 +28,10 @@ Song* createSong(char* title, char* artist) {
 // 1. Add Song to Playlist
 void addSong() {
     char title[100], artist[100];
+
     printf("Enter Song Title: ");
     scanf(" %[^\n]", title);
+
     printf("Enter Artist Name: ");
     scanf(" %[^\n]", artist);
 
@@ -46,18 +49,20 @@ void addSong() {
         newSong->next = head;
         head->prev = newSong;
     }
-    printf("\n[+] '%s' by %s playlist mein add ho gaya!\n", title, artist);
+
+    printf("\n[+] '%s' by %s has been added to the playlist!\n", title, artist);
 }
 
 // 2. Delete Song from Playlist
 void deleteSong() {
     if (head == NULL) {
-        printf("\n[!] Playlist khali hai, delete karne ke liye kuch nahi hai.\n");
+        printf("\n[!] Playlist is empty. Nothing to delete.\n");
         return;
     }
 
     char title[100];
-    printf("Delete karne ke liye Song Title dalein: ");
+
+    printf("Enter the song title to delete: ");
     scanf(" %[^\n]", title);
 
     Song* temp = head;
@@ -72,85 +77,98 @@ void deleteSong() {
     } while (temp != head);
 
     if (!found) {
-        printf("\n[!] Song '%s' nahi mila.\n", title);
+        printf("\n[!] Song '%s' was not found.\n", title);
         return;
     }
 
-    // Agar sirf ek hi song hai playlist mein
+    // If there is only one song in the playlist
     if (temp->next == temp) {
         head = NULL;
         current = NULL;
     } else {
         temp->prev->next = temp->next;
         temp->next->prev = temp->prev;
-        if (temp == head) head = temp->next;
-        if (temp == current) current = temp->next;
+
+        if (temp == head)
+            head = temp->next;
+
+        if (temp == current)
+            current = temp->next;
     }
 
     free(temp);
-    printf("\n[-] '%s' playlist se delete kar diya gaya!\n", title);
+    printf("\n[-] '%s' has been deleted from the playlist!\n", title);
 }
 
 // 3. Play Next Song
 void nextSong() {
     if (current == NULL) {
-        printf("\n[!] Playlist khali hai!\n");
+        printf("\n[!] Playlist is empty!\n");
         return;
     }
 
     if (repeatMode == 1) {
-        printf("\n[Repeat One] Phir se baj raha hai: '%s' - %s\n", current->title, current->artist);
+        printf("\n[Repeat One] Playing again: '%s' - %s\n",
+               current->title, current->artist);
         return;
     }
 
     if (repeatMode == 0 && current->next == head) {
-        printf("\n[!] Playlist khatam ho gayi hai. (Repeat All on karein loop ke liye)\n");
+        printf("\n[!] End of playlist reached. Enable Repeat All to continue looping.\n");
         return;
     }
 
     current = current->next;
-    printf("\n[>>] Now Playing: '%s' by %s\n", current->title, current->artist);
+
+    printf("\n[>>] Now Playing: '%s' by %s\n",
+           current->title, current->artist);
 }
 
 // 4. Play Previous Song
 void prevSong() {
     if (current == NULL) {
-        printf("\n[!] Playlist khali hai!\n");
+        printf("\n[!] Playlist is empty!\n");
         return;
     }
 
     if (repeatMode == 1) {
-        printf("\n[Repeat One] Phir se baj raha hai: '%s' - %s\n", current->title, current->artist);
+        printf("\n[Repeat One] Playing again: '%s' - %s\n",
+               current->title, current->artist);
         return;
     }
 
     if (repeatMode == 0 && current == head) {
-        printf("\n[!] Aap pehle song par hi hain.\n");
+        printf("\n[!] You are already at the first song.\n");
         return;
     }
 
     current = current->prev;
-    printf("\n[<<] Now Playing: '%s' by %s\n", current->title, current->artist);
+
+    printf("\n[<<] Now Playing: '%s' by %s\n",
+           current->title, current->artist);
 }
 
 // 5. Shuffle Playlist
 void shufflePlaylist() {
     if (head == NULL || head->next == head) {
-        printf("\n[!] Shuffle karne ke liye kam se kam 2 songs chahiye.\n");
+        printf("\n[!] At least 2 songs are required to shuffle the playlist.\n");
         return;
     }
 
-    // Total songs count karein
+    // Count total songs
     int count = 0;
     Song* temp = head;
+
     do {
         count++;
         temp = temp->next;
     } while (temp != head);
 
-    // Nodes ko array mein store karein
+    // Store nodes in an array
     Song** arr = (Song**)malloc(count * sizeof(Song*));
+
     temp = head;
+
     for (int i = 0; i < count; i++) {
         arr[i] = temp;
         temp = temp->next;
@@ -158,14 +176,16 @@ void shufflePlaylist() {
 
     // Fisher-Yates Shuffle Algorithm
     srand(time(NULL));
+
     for (int i = count - 1; i > 0; i--) {
         int j = rand() % (i + 1);
+
         Song* swapTemp = arr[i];
         arr[i] = arr[j];
         arr[j] = swapTemp;
     }
 
-    // Links ko wapas circular doubly linked list mein jodein
+    // Reconnect nodes into a circular doubly linked list
     for (int i = 0; i < count; i++) {
         arr[i]->next = arr[(i + 1) % count];
         arr[i]->prev = arr[(i - 1 + count) % count];
@@ -173,40 +193,50 @@ void shufflePlaylist() {
 
     head = arr[0];
     current = head;
+
     free(arr);
 
-    printf("\n[~] Playlist Shuffle ho gayi! Now Playing: '%s' by %s\n", current->title, current->artist);
+    printf("\n[~] Playlist shuffled! Now Playing: '%s' by %s\n",
+           current->title, current->artist);
 }
 
 // 6. Toggle Repeat Mode
 void toggleRepeat() {
     repeatMode = (repeatMode + 1) % 3;
+
     if (repeatMode == 0)
         printf("\n[R] Repeat Mode: OFF\n");
     else if (repeatMode == 1)
-        printf("\n[R] Repeat Mode: REPEAT ONE (Current song loop hoga)\n");
+        printf("\n[R] Repeat Mode: REPEAT ONE (Current song will repeat)\n");
     else
-        printf("\n[R] Repeat Mode: REPEAT ALL (Puri playlist loop hogi)\n");
+        printf("\n[R] Repeat Mode: REPEAT ALL (Entire playlist will repeat)\n");
 }
 
 // 7. Display Playlist
 void displayPlaylist() {
     if (head == NULL) {
-        printf("\n[!] Playlist bilkul khali hai!\n");
+        printf("\n[!] Playlist is empty!\n");
         return;
     }
 
     printf("\n================ YOUR PLAYLIST ================\n");
+
     Song* temp = head;
     int index = 1;
+
     do {
         if (temp == current)
-            printf(" -> %d. %s - %s  [NOW PLAYING]\n", index, temp->title, temp->artist);
+            printf(" -> %d. %s - %s  [NOW PLAYING]\n",
+                   index, temp->title, temp->artist);
         else
-            printf("    %d. %s - %s\n", index, temp->title, temp->artist);
+            printf("    %d. %s - %s\n",
+                   index, temp->title, temp->artist);
+
         temp = temp->next;
         index++;
+
     } while (temp != head);
+
     printf("===============================================\n");
 }
 
@@ -216,11 +246,14 @@ int main() {
 
     while (1) {
         printf("\n--- MUSIC PLAYLIST MANAGER ---\n");
+
         if (current != NULL) {
-            printf("Playing: %s (%s) | Repeat: %s\n", 
-                   current->title, current->artist, 
-                   repeatMode == 0 ? "OFF" : (repeatMode == 1 ? "ONE" : "ALL"));
+            printf("Playing: %s (%s) | Repeat: %s\n",
+                   current->title, current->artist,
+                   repeatMode == 0 ? "OFF" :
+                   (repeatMode == 1 ? "ONE" : "ALL"));
         }
+
         printf("1. Add Song\n");
         printf("2. Delete Song\n");
         printf("3. Next Song\n");
@@ -229,11 +262,12 @@ int main() {
         printf("6. Toggle Repeat Mode\n");
         printf("7. Display Playlist\n");
         printf("8. Exit\n");
-        printf("Apni choice dalein (1-8): ");
-        
+
+        printf("Enter your choice (1-8): ");
+
         if (scanf("%d", &choice) != 1) {
-            while(getchar() != '\n'); // Invalid input clear karne ke liye
-            printf("\n[!] Kripya sahi number dalein.\n");
+            while (getchar() != '\n');
+            printf("\n[!] Please enter a valid number.\n");
             continue;
         }
 
@@ -245,12 +279,15 @@ int main() {
             case 5: shufflePlaylist(); break;
             case 6: toggleRepeat(); break;
             case 7: displayPlaylist(); break;
-            case 8: 
-                printf("\nMusic Player band ho raha hai. Bye!\n");
+
+            case 8:
+                printf("\nMusic Player is shutting down. Goodbye!\n");
                 exit(0);
-            default: 
-                printf("\n[!] Galat choice! 1 se 8 ke beech chunein.\n");
+
+            default:
+                printf("\n[!] Invalid choice! Please select a number between 1 and 8.\n");
         }
     }
+
     return 0;
 }
